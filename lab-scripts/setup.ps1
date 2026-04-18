@@ -6,18 +6,34 @@ Write-Output "Starting MDE Lab Setup..."
 $LabDir = "C:\LabScripts"
 if (-not (Test-Path $LabDir)) {
     New-Item -ItemType Directory -Path $LabDir | Out-Null
-    Write-Output "Created directory: $LabDir"
 }
 
 # 2. Copy downloaded scripts to the permanent directory
-# Azure Custom Script Extension downloads files to its own temporary working directory.
-# This copies all Python files from that temp folder to C:\LabScripts.
-Write-Output "Copying Python scripts to $LabDir..."
-Copy-Item -Path ".\*.py" -Destination $LabDir -Force
+Write-Output "Copying lab files to $LabDir..."
+Copy-Item -Path ".\*.*" -Destination $LabDir -Force
 
-# 3. Download and Install Python
+# 3. Microsoft Defender for Endpoint Onboarding
+Write-Output "Starting Microsoft Defender for Endpoint onboarding..."
+
+$onboardingScript = Get-ChildItem -Path ".\*OnboardingScript*.cmd" -ErrorAction SilentlyContinue
+
+if ($onboardingScript) {
+    Write-Output "Found onboarding script: $($onboardingScript.Name). Executing..."
+
+    # Run the batch script and capture the exit code
+    $process = Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"$($onboardingScript.FullName)`"" -Wait -NoNewWindow -PassThru
+
+    if ($process.ExitCode -ne 0) {
+        Throw "CRITICAL ERROR: Onboarding script failed with exit code $($process.ExitCode)."
+    }
+    Write-Output "MDE Onboarding complete! Sensor is now active."
+} else {
+    Throw "CRITICAL ERROR: MDE Onboarding script not found! You must place the .cmd file in the lab-scripts folder."
+}
+
+# 4. Download and Install Python (ARM64)
 $PythonInstaller = "python_installer.exe"
-$PythonUrl = "https://www.python.org/ftp/python/3.11.5/python-3.11.5-amd64.exe"
+$PythonUrl = "https://www.python.org/ftp/python/3.11.5/python-3.11.5-arm64.exe"
 
 Write-Output "Downloading Python from $PythonUrl..."
 Invoke-WebRequest -Uri $PythonUrl -OutFile $PythonInstaller
@@ -26,8 +42,7 @@ Write-Output "Installing Python silently..."
 $InstallArgs = "/quiet InstallAllUsers=1 PrependPath=1"
 Start-Process -FilePath ".\$PythonInstaller" -ArgumentList $InstallArgs -Wait -NoNewWindow
 
-# 4. Set up the Scheduled Task to run the simulator
-# This ensures the script runs as SYSTEM every time the VM starts (via Azure Automation).
+# 5. Set up the Scheduled Task to run the simulator
 $TaskName = "RunMDESimulator"
 $SimulatorPath = "$LabDir\simulator.py"
 
@@ -39,8 +54,8 @@ $Principal = New-ScheduledTaskPrincipal -UserId "NT AUTHORITY\SYSTEM" -LogonType
 
 Register-ScheduledTask -TaskName $TaskName -Action $Action -Trigger $Trigger -Principal $Principal -Force
 
-# 5. Start the task immediately for the first run
-Write-Output "Starting the Scheduled Task for the first run..."
+# 6. Start the task immediately for the first run
+Write-Output "Starting the threat simulator..."
 Start-ScheduledTask -TaskName $TaskName
 
 Write-Output "Lab Setup Complete!"

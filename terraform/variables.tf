@@ -1,6 +1,6 @@
 variable "location" {
   description = "Azure region for the lab"
-  default     = "West Europe"
+  default     = "East US"
 }
 
 variable "admin_username" {

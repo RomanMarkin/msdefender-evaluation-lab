@@ -51,7 +51,7 @@ resource "azurerm_storage_container" "scripts" {
 }
 
 resource "azurerm_storage_blob" "lab_files" {
-  for_each               = fileset("${path.module}/../lab-scripts", "*")
+  for_each               = fileset("${path.module}/../lab-scripts", "**")
   name                   = each.value
   storage_account_name   = azurerm_storage_account.lab_storage.name
   storage_container_name = azurerm_storage_container.scripts.name
@@ -79,12 +79,14 @@ data "azurerm_storage_account_blob_container_sas" "scripts_sas" {
 
 # Virtual Machine
 resource "azurerm_windows_virtual_machine" "lab_vm" {
-  name                = "vm-mdelab"
-  resource_group_name = azurerm_resource_group.lab_rg.name
-  location            = azurerm_resource_group.lab_rg.location
-  size                = "Standard_B2ms"
-  admin_username      = var.admin_username
-  admin_password      = var.admin_password
+  name                  = "vm-mdelab"
+  resource_group_name   = azurerm_resource_group.lab_rg.name
+  location              = azurerm_resource_group.lab_rg.location
+  size                  = "Standard_D2pls_v5"
+  zone                  = "2"
+  license_type          = "Windows_Client"
+  admin_username        = var.admin_username
+  admin_password        = var.admin_password
   network_interface_ids = [azurerm_network_interface.lab_nic.id]
 
   os_disk {
@@ -93,26 +95,11 @@ resource "azurerm_windows_virtual_machine" "lab_vm" {
   }
 
   source_image_reference {
-    publisher = "MicrosoftWindowsServer"
-    offer     = "WindowsServer"
-    sku       = "2022-datacenter-azure-edition"
+    publisher = "MicrosoftWindowsDesktop"
+    offer     = "windows11preview-arm64"
+    sku       = "win11-22h2-ent"
     version   = "latest"
   }
-}
-
-# MDE Onboarding Extension
-resource "azurerm_virtual_machine_extension" "mde_onboarding" {
-  name                       = "MDE.Windows"
-  virtual_machine_id         = azurerm_windows_virtual_machine.lab_vm.id
-  publisher                  = "Microsoft.Azure.Security"
-  type                       = "MDE.Windows"
-  type_handler_version       = "1.0"
-  auto_upgrade_minor_version = true
-  settings = <<SETTINGS
-    {
-      "azureResourceId": "${azurerm_windows_virtual_machine.lab_vm.id}"
-    }
-  SETTINGS
 }
 
 # Python & Script Setup Extension
@@ -123,23 +110,16 @@ resource "azurerm_virtual_machine_extension" "setup_python" {
   type                 = "CustomScriptExtension"
   type_handler_version = "1.10"
 
-  # Dynamically build the list of file URLs including the secure SAS token
-  settings = <<SETTINGS
-    {
-      "fileUris": [
-        %{ for file in fileset("${path.module}/../lab-scripts", "*") ~}
-        "https://${azurerm_storage_account.lab_storage.name}.blob.core.windows.net/${azurerm_storage_container.scripts.name}/${file}${data.azurerm_storage_account_blob_container_sas.scripts_sas.sas}",
-        %{ endfor ~}
-      ]
-    }
-  SETTINGS
+  settings = jsonencode({
+    fileUris = [
+      for file in fileset("${path.module}/../lab-scripts", "**") :
+      "https://${azurerm_storage_account.lab_storage.name}.blob.core.windows.net/${azurerm_storage_container.scripts.name}/${file}${data.azurerm_storage_account_blob_container_sas.scripts_sas.sas}"
+    ]
+  })
 
-  # Execute the simplified PowerShell script
-  protected_settings = <<PROTECTED
-    {
-      "commandToExecute": "powershell -ExecutionPolicy Unrestricted -File setup.ps1"
-    }
-  PROTECTED
+  protected_settings = jsonencode({
+    commandToExecute = "powershell -ExecutionPolicy Unrestricted -File setup.ps1"
+  })
 
   depends_on = [azurerm_storage_blob.lab_files]
 }
