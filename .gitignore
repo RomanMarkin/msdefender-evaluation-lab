@@ -27,4 +27,4 @@ terraform.rc
 secrets.tfvars
 
 # Downloaded per Auzure tenant MS Defender onboarding batch file
-/lab-scripts/WindowsDefenderATPLocalOnboardingScript.cmd
+/lab-scripts/WindowsDefenderATPOnboardingScript.cmd

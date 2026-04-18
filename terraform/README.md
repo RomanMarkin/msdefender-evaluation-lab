@@ -44,9 +44,9 @@ You must download your tenant's specific onboarding script and place it in the l
 1. Log into your Microsoft Defender portal at [security.microsoft.com](https://security.microsoft.com).
 2. Navigate to **Settings** > **Endpoints** > **Onboarding**.
 3. Select **Windows 10 and 11** as the operating system.
-4. Choose **Local Script (for up to 10 machines)** as the deployment method.
+4. Choose **Group Policy** as the deployment method. *(Note: We use the Group Policy version because it executes 100% silently in the background without prompting the user to press 'Y').*
 5. Click **Download package** and extract the downloaded `.zip` file.
-6. Locate the extracted batch file (usually named `WindowsDefenderATPLocalOnboardingScript.cmd`).
+6. Locate the extracted batch file named `WindowsDefenderATPOnboardingScript.cmd`. Ignore the other `.admx` and `.adml` template files in the zip folder.
 7. Move this `.cmd` file directly into your local `../lab-scripts/` directory.
 
 *(Note: Terraform will automatically detect this script, upload it securely to Azure, and execute it silently when the VM boots to onboard the device to your portal).*
@@ -113,7 +113,7 @@ Once the deployment finishes successfully, Terraform will output a list of varia
 
 ## Destroying the Lab
 
-** Warning:** This will permanently delete all lab infrastructure, including the VM, Virtual Network, Storage Account, and all logs stored locally on the machine. 
+**⚠️ Warning:** This will permanently delete all lab infrastructure, including the VM, Virtual Network, Storage Account, and all logs stored locally on the machine. 
 
 When you are done testing your SOC alerts or validating Defender rules, you can cleanly tear down the entire environment to stop all billing.
 
