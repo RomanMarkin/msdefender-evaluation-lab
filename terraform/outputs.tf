@@ -22,3 +22,8 @@ output "vm_private_ip" {
   description = "The internal IP address of the Lab VM."
   value       = azurerm_network_interface.lab_nic.private_ip_address
 }
+
+output "vm_public_ip" {
+  description = "The Public IP address to connect to via RDP."
+  value       = azurerm_public_ip.lab_pip.ip_address
+}

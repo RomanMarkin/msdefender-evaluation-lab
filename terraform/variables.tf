@@ -13,3 +13,8 @@ variable "admin_password" {
   type        = string
   sensitive   = true
 }
+
+variable "allowed_rdp_ip" {
+  description = "The public IP address from witch it is allowed to RDP into the VM for debug purposes"
+  type        = string
+}

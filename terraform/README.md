@@ -24,7 +24,7 @@ Once logged in, ensure you are operating in the correct subscription:
     az account set --subscription "<YOUR-SUBSCRIPTION-ID>"
 
 ### 3. Azure Permissions Requirement
-Because this deployment creates an **Azure Automation Account with a Managed Identity**and assigns it the `Virtual Machine Contributor` role, 
+Because this deployment creates an **Azure Automation Account with a Managed Identity** and assigns it the `Virtual Machine Contributor` role, 
 your Azure user account must have sufficient privileges to create Role Assignments. 
 
 You need one of the following roles at the Subscription or Resource Group level:
@@ -67,11 +67,12 @@ Before running any deployments, you must initialize the working directory. This 
 
 ## Lab Deployment
 
-Before deploying, you must create a local variables file to securely pass the local administrator password for your Virtual Machine. 
+Before deploying, you must create a local variables file to securely pass the local administrator password and lock down the firewall so only your current network can access the VM.
 
-Create a file named `secrets.tfvars` inside your terraform directory and add the following line (replace the password with your own strict password):
+Create a file named `secrets.tfvars` inside your terraform directory and add the following lines. Replace the password with your own secure password, and the IP address with your current public IP (you can find this by searching "What is my IP" on Google):
 
     admin_password = "YourSecurePassword123!"
+    allowed_rdp_ip = "YOUR.PUBLIC.IP.ADDRESS"
 
 *(Note: Ensure `secrets.tfvars` is added to your `.gitignore` so it is never committed to source control).*
 
@@ -96,9 +97,23 @@ Provision the Virtual Network, Storage Account, VM, Automation Account, and exte
 
 ---
 
+## Connecting to the Lab VM (RDP)
+
+Once the deployment finishes successfully, Terraform will output a list of variables in your terminal. You can use these to remotely connect to the Windows 11 desktop:
+
+* **IP Address**: Use the value output as `vm_public_ip` (e.g., `203.0.113.5`).
+* **Username**: `labadmin`
+* **Password**: The exact password you provided in your `secrets.tfvars` file.
+
+**How to connect:**
+* **Mac Users:** Install the Microsoft Remote Desktop client via Homebrew (`brew install --cask microsoft-remote-desktop`). Launch the app, click "+ Add PC", paste the IP address, and enter the credentials. Accept the certificate warning to connect.
+* **Windows Users:** Open the built-in "Remote Desktop Connection" app, paste the IP address, click "Connect", and enter the credentials.
+
+---
+
 ## Destroying the Lab
 
-**⚠️ Warning:** This will permanently delete all lab infrastructure, including the VM, Virtual Network, Storage Account, and all logs stored locally on the machine. 
+** Warning:** This will permanently delete all lab infrastructure, including the VM, Virtual Network, Storage Account, and all logs stored locally on the machine. 
 
 When you are done testing your SOC alerts or validating Defender rules, you can cleanly tear down the entire environment to stop all billing.
 

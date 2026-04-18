@@ -18,6 +18,16 @@ resource "azurerm_subnet" "lab_subnet" {
   address_prefixes     = ["10.0.1.0/24"]
 }
 
+## Create a public IP address
+resource "azurerm_public_ip" "lab_pip" {
+  name                = "pip-mdelab"
+  resource_group_name = azurerm_resource_group.lab_rg.name
+  location            = azurerm_resource_group.lab_rg.location
+  allocation_method   = "Static"
+  sku                 = "Standard"
+}
+
+## Attach the public IP to the network interface
 resource "azurerm_network_interface" "lab_nic" {
   name                = "nic-mdelab"
   location            = azurerm_resource_group.lab_rg.location
@@ -27,7 +37,33 @@ resource "azurerm_network_interface" "lab_nic" {
     name                          = "internal"
     subnet_id                     = azurerm_subnet.lab_subnet.id
     private_ip_address_allocation = "Dynamic"
+    public_ip_address_id          = azurerm_public_ip.lab_pip.id
   }
+}
+
+## Create a firewall (Network Security Group)
+resource "azurerm_network_security_group" "lab_nsg" {
+  name                = "nsg-mdelab"
+  location            = azurerm_resource_group.lab_rg.location
+  resource_group_name = azurerm_resource_group.lab_rg.name
+
+  security_rule {
+    name                       = "Allow-RDP"
+    priority                   = 1000
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "3389"
+    source_address_prefix      = var.allowed_rdp_ip
+    destination_address_prefix = "*"
+  }
+}
+
+## Attach the firewall to the network interface
+resource "azurerm_network_interface_security_group_association" "lab_nic_nsg" {
+  network_interface_id      = azurerm_network_interface.lab_nic.id
+  network_security_group_id = azurerm_network_security_group.lab_nsg.id
 }
 
 # Storage Account (to host Python scripts)
