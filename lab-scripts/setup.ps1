@@ -20,7 +20,7 @@ $onboardingScript = Get-ChildItem -Path ".\*OnboardingScript*.cmd" -ErrorAction 
 if ($onboardingScript) {
     Write-Output "Found onboarding script: $($onboardingScript.Name). Executing..."
 
-    # Run the batch script and capture the exit code
+    # Run the MS Defender onboarding batch script and capture the exit code
     $process = Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"$($onboardingScript.FullName)`"" -Wait -NoNewWindow -PassThru
 
     if ($process.ExitCode -ne 0) {
@@ -45,10 +45,11 @@ Start-Process -FilePath ".\$PythonInstaller" -ArgumentList $InstallArgs -Wait -N
 # 5. Set up the Scheduled Task to run the simulator
 $TaskName = "RunMDESimulator"
 $SimulatorPath = "$LabDir\simulator.py"
+$PythonPath = "C:\Program Files\Python311-arm64\python.exe"
 
 Write-Output "Configuring Scheduled Task: $TaskName to run $SimulatorPath"
 
-$Action = New-ScheduledTaskAction -Execute "python" -Argument $SimulatorPath
+$Action = New-ScheduledTaskAction -Execute $PythonPath -Argument $SimulatorPath
 $Trigger = New-ScheduledTaskTrigger -AtStartup
 $Principal = New-ScheduledTaskPrincipal -UserId "NT AUTHORITY\SYSTEM" -LogonType ServiceAccount -RunLevel Highest
 

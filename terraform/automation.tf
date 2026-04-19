@@ -55,8 +55,8 @@ resource "azurerm_automation_schedule" "morning_start" {
   frequency               = "Week"
   interval                = 1
   timezone                = "Europe/Berlin"
-  start_time              = formatdate("YYYY-MM-DD'T'08:00:00Z", timeadd(timestamp(), "24h"))
-  #week_days               = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+  start_time              = formatdate("YYYY-MM-DD'T'08:00:00+02:00", timeadd(timestamp(), "24h"))
+  week_days               = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 
   lifecycle {
     ignore_changes = [start_time]
@@ -72,8 +72,8 @@ resource "azurerm_automation_schedule" "evening_stop" {
   frequency               = "Week"
   interval                = 1
   timezone                = "Europe/Berlin"
-  start_time              = formatdate("YYYY-MM-DD'T'23:00:00Z", timeadd(timestamp(), "24h"))
-  #week_days               = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+  start_time              = formatdate("YYYY-MM-DD'T'18:00:00+02:00", timeadd(timestamp(), "24h"))
+  week_days               = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 
   lifecycle {
     ignore_changes = [start_time]

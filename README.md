@@ -1,10 +1,10 @@
 # MS Defender Evaluation Lab in Azure
 
-This directory contains the Terraform code to provision a fully automated, 
+This repository contains the Terraform code to provision a fully automated, 
 cost-optimized Microsoft Defender for Endpoint (MDE) evaluation lab. 
 It deploys a Windows 11 VM (using an ultra-cheap ARM-based compute size), 
 configures Azure Automation to handle weekday start/stop schedules, 
-and automatically onboards the machine and executes a Python-based threat simulator.
+and automatically onboards the machine and executes an extensible Python-based threat simulator.
 
 ## Prerequisites
 
@@ -47,18 +47,23 @@ You must download your tenant's specific onboarding script and place it in the l
 4. Choose **Group Policy** as the deployment method. *(Note: We use the Group Policy version because it executes 100% silently in the background without prompting the user to press 'Y').*
 5. Click **Download package** and extract the downloaded `.zip` file.
 6. Locate the extracted batch file named `WindowsDefenderATPOnboardingScript.cmd`. Ignore the other `.admx` and `.adml` template files in the zip folder.
-7. Move this `.cmd` file directly into your local `../lab-scripts/` directory.
+7. Move this `.cmd` file directly into your local `lab-scripts/` directory.
 
 *(Note: Terraform will automatically detect this script, upload it securely to Azure, and execute it silently when the VM boots to onboard the device to your portal).*
 
-### Reviewing the Simulator
-The `simulator.py` script included in the `../lab-scripts/` directory contains the attack simulations (e.g., EICAR downloads, suspicious registry modifications). You can add new attack vectors to this file before deploying. Terraform will automatically upload your latest version to an Azure Storage Account and map it to the VM during provisioning.
+### Reviewing the Threat Simulator
+The `lab-scripts/` directory contains an extensible, modular Python threat simulator. 
+* **The Orchestrator:** The `simulator.py` script runs continuously in the background as a Windows Scheduled Task. 
+* **The Payloads:** It fires randomized attack modules (e.g., `incident_eicar.py`, `incident_registry.py`) based on a configurable probability matrix defined in the orchestrator.
+* **Extensibility:** You can easily add new attack vectors to the lab by creating a new Python file that inherits from the `IncidentGenerator` base class and registering it in the orchestrator's `ATTACK_PROFILE`. 
+
+Terraform will automatically upload your entire simulation suite to an Azure Storage Account and map it to the VM during provisioning.
 
 ---
 
 ## Step 2: Initialize Terraform
 
-Before running any deployments, you must initialize the working directory. This downloads the necessary AzureRM provider plugins.
+Before running any deployments, you must navigate to the terraform directory and initialize the workspace. This downloads the necessary AzureRM provider plugins.
 
     cd terraform
     terraform init
@@ -69,7 +74,7 @@ Before running any deployments, you must initialize the working directory. This 
 
 Before deploying, you must create a local variables file to securely pass the local administrator password and lock down the firewall so only your current network can access the VM.
 
-Create a file named `secrets.tfvars` inside your terraform directory and add the following lines. Replace the password with your own secure password, and the IP address with your current public IP (you can find this by searching "What is my IP" on Google):
+Create a file named `secrets.tfvars` inside your `terraform/` directory and add the following lines. Replace the password with your own secure password, and the IP address with your current public IP (you can find this by searching "What is my IP" on Google):
 
     admin_password = "YourSecurePassword123!"
     allowed_rdp_ip = "YOUR.PUBLIC.IP.ADDRESS"
@@ -88,11 +93,11 @@ Provision the Virtual Network, Storage Account, VM, Automation Account, and exte
 
 *(Type `yes` when prompted to confirm the deployment).*
 
-### 🛠 What happens after deployment?
+### What happens after deployment?
 1. The Windows 11 VM boots up.
 2. Terraform's Custom Script Extension pulls all files from the `lab-scripts/` folder via a secure Azure Storage blob.
 3. The `setup.ps1` script executes, installs Python, and **silently runs the `.cmd` onboarding script** to connect the VM to your Defender portal.
-4. A Windows Scheduled Task is created to run the `simulator.py` script automatically.
+4. A Windows Scheduled Task is created to run the `simulator.py` orchestrator automatically.
 5. The **Azure Automation Account** schedules take over, ensuring the VM stops at 23:00 and starts at 08:00 every weekday to save cloud consumption costs.
 
 ---
@@ -113,7 +118,7 @@ Once the deployment finishes successfully, Terraform will output a list of varia
 
 ## Destroying the Lab
 
-**⚠️ Warning:** This will permanently delete all lab infrastructure, including the VM, Virtual Network, Storage Account, and all logs stored locally on the machine. 
+** Warning:** This will permanently delete all lab infrastructure, including the VM, Virtual Network, Storage Account, and all logs stored locally on the machine. 
 
 When you are done testing your SOC alerts or validating Defender rules, you can cleanly tear down the entire environment to stop all billing.
 

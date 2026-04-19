@@ -1,49 +1,69 @@
-import os
-import random
 import time
-import subprocess
+import random
 import logging
+import os
 
-logging.basicConfig(filename='C:\\mde_simulator.log', level=logging.INFO,
-                    format='%(asctime)s - %(message)s')
+from incident_eicar import EicarDownload
+from incident_registry import RegistryPersistence
 
-def simulate_eicar_download():
-    logging.info("Triggering: EICAR Download Test")
-    ps_command = (
-        "Write-Output 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' "
-        "| Out-File -FilePath C:\\Temp\\eicar.txt -Encoding ascii -Force"
-    )
-    subprocess.run(["powershell", "-Command", ps_command], capture_output=True)
+# Setup global logging
+logging.basicConfig(
+    filename='C:\\mde_simulator.log',
+    level=logging.INFO,
+    format='%(asctime)s - [%(levelname)s] - %(message)s'
+)
 
-def simulate_registry_persistence():
-    logging.info("Triggering: Registry Persistence Test")
-    ps_command = (
-        "New-ItemProperty -Path 'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' "
-        "-Name 'FakeUpdater' -Value 'C:\\Windows\\System32\\cmd.exe /c echo update' -Force"
-    )
-    subprocess.run(["powershell", "-Command", ps_command], capture_output=True)
+# Configuration map: Generator instance => Number of generated incidents per hour
+ATTACK_PROFILE = {
+    EicarDownload(): 30.0,
+    RegistryPersistence(): 15.0
+}
 
-incidents = [simulate_eicar_download, simulate_registry_persistence]
+TICK_INTERVAL_SECONDS = 60
 
-def run_lab():
-    logging.info("MS Defender Evaluation Lab Simulator Started.")
+def generate_incident(incident):
+    """Helper function to execute incident generator."""
+    logging.info(f"Running incident generator '{incident.name}'.")
+    try:
+        success = incident.generate()
+        if success:
+            logging.info(f"Incident generator '{incident.name}' completed successfully.")
+        else:
+            logging.warning(f"Incident generator '{incident.name}' threw a sub-process error.")
+    except Exception as e:
+        logging.error(f"'{incident.name}' incident generator caused a fatal Python error: {e}")
+
+
+def run_orchestrator():
+    logging.info("=========================================")
+    logging.info("MDE Threat Orchestrator Service Started")
+    logging.info("=========================================")
+
     if not os.path.exists("C:\\Temp"):
         os.makedirs("C:\\Temp")
 
-    logging.info("Executing initial startup test...")
-    simulate_eicar_download()
+    # =================================================================
+    # IMMEDIATE RUN: Run all incident generators once on startup
+    # =================================================================
+    logging.info("Executing all incident generators at startup (to deterministically generate all incidents fast)...")
+
+    for incident in ATTACK_PROFILE.keys():
+        generate_incident(incident)
+
+    # =================================================================
+    # CONTINUOUS LOOP: Probabilistic incident generation
+    # =================================================================
+    logging.info(f"Entering continuous loop. Tick interval: {TICK_INTERVAL_SECONDS}s")
 
     while True:
-        sleep_time_seconds = random.randint(300, 900)
-        logging.info(f"Sleeping for {sleep_time_seconds / 60:.2f} minutes before next incident...")
-        time.sleep(sleep_time_seconds)
+        time.sleep(TICK_INTERVAL_SECONDS)
 
-        attack = random.choice(incidents)
-        try:
-            attack()
-        except Exception as e:
-            logging.error(f"Error running {attack.__name__}: {e}")
+        for incident, incidents_per_hour in ATTACK_PROFILE.items():
+            probability_per_tick = incidents_per_hour * (TICK_INTERVAL_SECONDS / 3600.0)
+
+            if random.random() < probability_per_tick:
+                generate_incident(incident)
 
 
 if __name__ == "__main__":
-    run_lab()
+    run_orchestrator()
