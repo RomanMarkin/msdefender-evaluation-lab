@@ -5,6 +5,7 @@ import os
 
 from incident_eicar import EicarDownload
 from incident_registry import RegistryPersistence
+from incident_ransomware import RansomwareShadowCopy
 
 # Setup global logging
 logging.basicConfig(
@@ -15,8 +16,9 @@ logging.basicConfig(
 
 # Configuration map: Generator instance => Number of generated incidents per hour
 ATTACK_PROFILE = {
-    EicarDownload(): 30.0,
-    RegistryPersistence(): 15.0
+    EicarDownload(): 5.0,
+    RegistryPersistence(): 5.0,
+    RansomwareShadowCopy(): 5.0
 }
 
 TICK_INTERVAL_SECONDS = 60
